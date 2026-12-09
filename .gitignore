@@ -1,0 +1,34 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.next/
+
+# Uploaded files and local data
+backend/uploads/
+backend/*.pdf
+
+# Qdrant local data
+qdrant_storage/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Old admin dashboard - functionality migrated to Xopuntech
+frontend/
