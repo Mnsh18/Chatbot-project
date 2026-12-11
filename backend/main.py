@@ -74,24 +74,39 @@ from urllib.parse import urlsplit
 
 app = FastAPI()
 
+
+DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001"
+]
+
+allowed_origins = os.getenv("ALLOWED_ORIGINS")
+
+if allowed_origins:
+    allowed_origins = [
+        origin.strip().rstrip("/")
+        for origin in allowed_origins.split(",")
+        if origin.strip()
+    ]
+else:
+    allowed_origins = DEFAULT_ALLOWED_ORIGINS
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-        "http://localhost:5500",
-        "http://127.0.0.1:5500",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 LOGO_UPLOAD_DIR = UPLOAD_DIR / "logos"
@@ -1512,11 +1527,18 @@ async def widget_chat(
 
 
 @app.get("/debug/knowledge-base/{knowledge_base_id}/vectors")
-def inspect_vectors(knowledge_base_id: int):
+def inspect_vectors(
+    knowledge_base_id: int,
+    _: bool = Depends(verify_internal_request)
+):
     return inspect_knowledge_base_vectors(knowledge_base_id)
-@app.get("/debug/knowledge-base/{knowledge_base_id}/chunks")
-def inspect_chunks(knowledge_base_id: int):
 
+
+@app.get("/debug/knowledge-base/{knowledge_base_id}/chunks")
+def inspect_chunks(
+    knowledge_base_id: int,
+    _: bool = Depends(verify_internal_request)
+):
     results, _ = qdrant_client.scroll(
         collection_name="knowledge_chunks",
         scroll_filter={
@@ -1540,7 +1562,6 @@ def inspect_chunks(knowledge_base_id: int):
         }
         for point in results
     ]
-
 
 
 

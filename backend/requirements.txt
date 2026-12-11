@@ -1,0 +1,14 @@
+
+fastapi==0.162.0
+uvicorn==0.54.0
+python-dotenv==1.2.4
+google-genai==2.33.0
+qdrant-client==1.20.0
+sentence-transformers==6.2.0
+SQLAlchemy==2.0.55
+PyMySQL==1.2.3
+pwdlib==0.3.1
+PyJWT==2.15.1
+PyMuPDF==1.28.2
+alembic==1.20.1
+python-multipart==0.0.32

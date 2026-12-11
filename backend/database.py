@@ -13,6 +13,7 @@ DB_PORT = int(os.getenv("DB_PORT", "3306"))
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_NAME = os.getenv("DB_NAME")
+SQL_ECHO = os.getenv("SQL_ECHO", "false").lower() == "true"
 
 # Create database URL safely
 DATABASE_URL = URL.create(
@@ -25,7 +26,7 @@ DATABASE_URL = URL.create(
 )
 
 # Create SQLAlchemy engine
-engine = create_engine(DATABASE_URL, echo=True)
+engine = create_engine(DATABASE_URL, echo=SQL_ECHO)
 
 # Create database sessions
 SessionLocal = sessionmaker(
