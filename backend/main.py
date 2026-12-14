@@ -18,9 +18,6 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from database import get_db
 
 from schemas import (
-    UserCreate,
-    UserResponse,
-    UserLogin,
     CompanyCreate,
     CompanyResponse,
     KnowledgeBaseCreate,
@@ -32,10 +29,6 @@ from schemas import (
 )
 
 from security import (
-    hash_password,
-    verify_password,
-    create_access_token,
-    verify_access_token,
     create_widget_session_token,
     verify_widget_session_token
 )
@@ -162,137 +155,12 @@ def qdrant_health():
         )
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
-    db: Session = Depends(get_db)
-):
-    token = credentials.credentials
-
-    user_id = verify_access_token(token)
-
-    try:
-        user_id = int(user_id)
-    except (ValueError, TypeError):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token"
-        )
-
-    user = db.query(models.User).filter(
-        models.User.id == user_id
-    ).first()
-
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found"
-        )
-
-    return user
 
 
 @app.get("/")
 def home():
     return {"message": "XT Academy RAG Chatbot API is running!"}
 
-
-# REGISTRATION ENDPOINT
-@app.post(
-    "/register",
-    response_model=UserResponse,
-    status_code=status.HTTP_201_CREATED
-)
-def register_user(
-    user: UserCreate,
-    db: Session = Depends(get_db)
-):
-    existing_user = db.query(models.User).filter(
-        models.User.email == user.email
-    ).first()
-
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered"
-        )
-
-    hashed_password = hash_password(user.password)
-
-    new_user = models.User(
-        name=user.name,
-        email=user.email,
-        password_hash=hashed_password
-    )
-
-    db.add(new_user)
-
-    try:
-        db.commit()
-        db.refresh(new_user)
-
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered"
-        )
-
-    return new_user
-
-
-# LOGIN ENDPOINT
-@app.post("/login")
-def login_user(
-    user: UserLogin,
-    db: Session = Depends(get_db)
-):
-    try:
-        existing_user = db.query(models.User).filter(
-            models.User.email == user.email
-        ).first()
-
-    except SQLAlchemyError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Database error occurred"
-        )
-
-    if not existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password"
-        )
-
-    if not verify_password(
-        user.password,
-        existing_user.password_hash
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password"
-        )
-
-    access_token = create_access_token(
-        data={"sub": str(existing_user.id)}
-    )
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer"
-    }
-
-
-# PROFILE ENDPOINT
-@app.get("/profile")
-def get_profile(
-    current_user: models.User = Depends(get_current_user)
-):
-    return {
-        "id": current_user.id,
-        "name": current_user.name,
-        "email": current_user.email
-    }
 
 
 # CREATE COMPANY
