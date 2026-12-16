@@ -1,8 +1,8 @@
 
 (function () {
     // Configuration
-    const API_BASE_URL = "http://127.0.0.1:8000";
-    const CHATBOT_URL = "http://localhost:5173/";
+    const API_BASE_URL = "https://xopuntech.duckdns.org";
+    const CHATBOT_URL = "https://chatbot-project-ochre-one.vercel.app/";
 
     // Get widget ID from script tag
     const currentScript = document.currentScript;
