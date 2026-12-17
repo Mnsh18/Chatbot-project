@@ -19,33 +19,38 @@
     let sessionToken = null;
     let branding = null;
     let suggestedQuestions = [];
+
     // Launcher styles
     const launcherStyle = document.createElement("style");
 
     launcherStyle.textContent = `
         #chatbot-widget-button {
+            --chatbot-primary-color: #ff5964;
+
             position: fixed;
             bottom: 28px;
-            right: 100px;
+            left: 28px;
             width: 66px;
             height: 66px;
             border-radius: 50%;
             border: 3px solid white;
-            background: linear-gradient(135deg, #ff5964, #e93648);
+            background: var(--chatbot-primary-color);
             color: white;
             cursor: pointer;
             z-index: 999999;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 5px 20px rgba(233, 54, 72, 0.35);
+            box-shadow: 0 5px 20px
+                color-mix(in srgb, var(--chatbot-primary-color) 35%, transparent);
             transition: transform 0.25s ease, box-shadow 0.25s ease;
             animation: chatbotPulse 2.5s infinite;
         }
 
         #chatbot-widget-button:hover {
             transform: scale(1.1);
-            box-shadow: 0 8px 28px rgba(233, 54, 72, 0.5);
+            box-shadow: 0 8px 28px
+                color-mix(in srgb, var(--chatbot-primary-color) 50%, transparent);
         }
 
         #chatbot-widget-button svg {
@@ -61,7 +66,7 @@
         #chatbot-launcher-label {
             position: fixed;
             bottom: 42px;
-            right: 180px;
+            left: 100px;
             background: white;
             color: #252525;
             padding: 11px 18px;
@@ -81,7 +86,7 @@
             height: 10px;
             background: white;
             border-radius: 50%;
-            right: -9px;
+            left: -9px;
             bottom: -5px;
         }
 
@@ -92,19 +97,22 @@
             height: 6px;
             background: white;
             border-radius: 50%;
-            right: -15px;
+            left: -15px;
             bottom: -12px;
         }
 
         @keyframes chatbotPulse {
             0%, 100% {
-                box-shadow: 0 5px 20px rgba(233, 54, 72, 0.35);
+                box-shadow: 0 5px 20px
+                    color-mix(in srgb, var(--chatbot-primary-color) 35%, transparent);
             }
 
             50% {
                 box-shadow:
-                    0 5px 25px rgba(233, 54, 72, 0.65),
-                    0 0 0 9px rgba(233, 54, 72, 0.08);
+                    0 5px 25px
+                    color-mix(in srgb, var(--chatbot-primary-color) 65%, transparent),
+                    0 0 0 9px
+                    color-mix(in srgb, var(--chatbot-primary-color) 8%, transparent);
             }
         }
 
@@ -113,12 +121,12 @@
                 width: 58px;
                 height: 58px;
                 bottom: 18px;
-                right: 88px;
+                left: 18px;
             }
 
             #chatbot-launcher-label {
                 bottom: 32px;
-                right: 158px;
+                left: 82px;
                 font-size: 12px;
             }
         }
@@ -130,9 +138,10 @@
     const chatButton = document.createElement("button");
 
     chatButton.id = "chatbot-widget-button";
+
     chatButton.setAttribute(
         "aria-label",
-        "Open XT Academy chatbot"
+        "Open chatbot"
     );
 
     const chatIcon = `
@@ -160,6 +169,33 @@
 
     document.body.appendChild(launcherLabel);
     document.body.appendChild(chatButton);
+
+    // Apply integration branding to launcher
+    function applyBranding() {
+        if (
+            !branding ||
+            typeof branding.primary_color !== "string"
+        ) {
+            return;
+        }
+
+        const primaryColor = branding.primary_color.trim();
+
+        if (
+            typeof CSS !== "undefined" &&
+            CSS.supports("color", primaryColor)
+        ) {
+            chatButton.style.setProperty(
+                "--chatbot-primary-color",
+                primaryColor
+            );
+        } else {
+            console.warn(
+                "Chatbot Widget: Invalid primary color:",
+                primaryColor
+            );
+        }
+    }
 
     // Create chatbot iframe
     const iframe = document.createElement("iframe");
@@ -219,7 +255,7 @@
 
             chatButton.setAttribute(
                 "aria-label",
-                "Open XT Academy chatbot"
+                "Open chatbot"
             );
 
             launcherLabel.style.display = "block";
@@ -233,7 +269,7 @@
 
         chatButton.setAttribute(
             "aria-label",
-            "Close XT Academy chatbot"
+            "Close chatbot"
         );
 
         try {
@@ -256,6 +292,7 @@
             branding = data.branding;
             suggestedQuestions = data.suggested_questions || [];
 
+            applyBranding();
             sendTokenToChatbot();
 
         } catch (error) {
