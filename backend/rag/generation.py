@@ -253,11 +253,11 @@ Answer:
     return answer
 
 
+
 def generate_suggested_questions(chunks: list[str]) -> list[dict]:
     if not chunks:
         raise ValueError("No content found in this knowledge base.")
 
-    # Limit the context to avoid sending an excessively large prompt.
     context = "\n\n".join(chunks)[:25000]
 
     prompt = f"""
@@ -267,18 +267,17 @@ Generate EXACTLY four useful suggestions based ONLY on the knowledge-base conten
 
 IMPORTANT RULES:
 - Identify the main organization, its products, services, topics, and information from the supplied content.
-- Generate questions that are specifically relevant to THIS knowledge base.
-- Do not assume the organization is XT Academy or mention XT Academy unless the supplied content is actually about XT Academy.
-- Do not reuse fixed questions, labels, examples, or topics from another organization.
+- Generate questions specifically relevant to THIS knowledge base.
+- Do not assume the organization is XT Academy unless the content is actually about XT Academy.
+- Do not reuse fixed questions or topics from another organization.
 - Do not invent organizations, products, services, features, facts, or contact details.
-- Each question must be answerable using the supplied knowledge-base content.
-- Make the four suggestions cover useful, distinct topics found in the content.
-- Each label must be concise and contain no more than 3 words.
-- Each question must be a natural, complete question a website visitor might ask.
+- Each question must be answerable using the supplied content.
+- Cover four useful, distinct topics.
+- Each label MUST contain 1 to 3 words.
+- Each question must be a natural, complete question.
 - Return exactly four objects.
 - Every object must contain exactly two keys: "label" and "question".
-- Return ONLY a valid JSON array. Do not include Markdown fences or additional explanation.
-- The chatbot will retrieve relevant information when a visitor clicks a suggestion.
+- Return ONLY a valid JSON array without Markdown fences or explanation.
 
 KNOWLEDGE BASE CONTENT:
 {context}
@@ -293,10 +292,7 @@ JSON response:
     except (json.JSONDecodeError, TypeError):
         raise ValueError("Gemini returned an invalid suggestion format.")
 
-    if (
-        not isinstance(suggestions, list)
-        or len(suggestions) != 4
-    ):
+    if not isinstance(suggestions, list) or len(suggestions) != 4:
         raise ValueError("Gemini did not return exactly 4 suggestions.")
 
     validated_suggestions = []
@@ -321,8 +317,8 @@ JSON response:
         label = label.strip()
         question = question.strip()
 
-        if len(label.split()) > 3:
-            raise ValueError("Suggestion labels must contain at most 3 words.")
+        # Automatically shorten labels exceeding 3 words.
+        label = " ".join(label.split()[:3])
 
         if (
             label.lower() in seen_labels
