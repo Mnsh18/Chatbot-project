@@ -86,7 +86,7 @@
             height: 10px;
             background: white;
             border-radius: 50%;
-            left: -9px;
+            right: -9px;
             bottom: -5px;
         }
 
@@ -97,7 +97,7 @@
             height: 6px;
             background: white;
             border-radius: 50%;
-            left: -15px;
+            right: -15px;
             bottom: -12px;
         }
 
