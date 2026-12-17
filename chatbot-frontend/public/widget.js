@@ -29,7 +29,7 @@
 
             position: fixed;
             bottom: 28px;
-            left: 28px;
+            right: 28px;
             width: 66px;
             height: 66px;
             border-radius: 50%;
@@ -66,7 +66,7 @@
         #chatbot-launcher-label {
             position: fixed;
             bottom: 42px;
-            left: 100px;
+            right: 100px;
             background: white;
             color: #252525;
             padding: 11px 18px;
@@ -121,12 +121,12 @@
                 width: 58px;
                 height: 58px;
                 bottom: 18px;
-                left: 18px;
+                right: 18px;
             }
 
             #chatbot-launcher-label {
                 bottom: 32px;
-                left: 82px;
+                right: 82px;
                 font-size: 12px;
             }
         }
