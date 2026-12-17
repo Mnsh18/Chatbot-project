@@ -1,4 +1,6 @@
 from fastapi.staticfiles import StaticFiles
+from database import get_db, SessionLocal
+from fastapi.responses import Response
 from fastapi import (
     Request,
     FastAPI,
@@ -10,12 +12,11 @@ from fastapi import (
     File
 )
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.middleware.cors import CORSMiddleware
+
 
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from database import get_db
 
 from schemas import (
     CompanyCreate,
@@ -68,6 +69,7 @@ from urllib.parse import urlsplit
 app = FastAPI()
 
 
+
 DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -78,27 +80,102 @@ DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:3001",
-    "http://127.0.0.1:3001"
+    "http://127.0.0.1:3001",
 ]
 
-allowed_origins = os.getenv("ALLOWED_ORIGINS")
+configured_origins = os.getenv("ALLOWED_ORIGINS")
 
-if allowed_origins:
-    allowed_origins = [
+if configured_origins:
+    DEFAULT_ALLOWED_ORIGINS = [
         origin.strip().rstrip("/")
-        for origin in allowed_origins.split(",")
+        for origin in configured_origins.split(",")
         if origin.strip()
     ]
-else:
-    allowed_origins = DEFAULT_ALLOWED_ORIGINS
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+def normalize_origin(origin):
+    if not origin:
+        return None
+
+    parsed = urlsplit(origin)
+
+    if (
+        not parsed.scheme
+        or not parsed.netloc
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        return None
+
+    return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+
+
+@app.middleware("http")
+async def dynamic_cors(request: Request, call_next):
+
+    origin = normalize_origin(request.headers.get("origin"))
+    if origin is None:
+        return await call_next(request)
+
+    allowed_origins = {
+        normalized
+        for item in DEFAULT_ALLOWED_ORIGINS
+        if (normalized := normalize_origin(item))
+    }
+
+    db = SessionLocal()
+
+    try:
+        active_domains = db.query(
+            models.WebsiteIntegration.allowed_domain
+        ).filter(
+            models.WebsiteIntegration.is_active == True
+        ).all()
+
+        for (domain,) in active_domains:
+            normalized = normalize_origin(domain)
+
+            if normalized:
+                allowed_origins.add(normalized)
+
+    finally:
+        db.close()
+
+    is_allowed = origin is not None and origin in allowed_origins
+
+    if (
+        request.method == "OPTIONS"
+        and request.headers.get("access-control-request-method")
+    ):
+        if not is_allowed:
+            return Response(status_code=403)
+
+        response = Response(status_code=200)
+
+        response.headers["Access-Control-Allow-Methods"] = (
+            "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+        )
+
+        requested_headers = request.headers.get(
+            "access-control-request-headers"
+        )
+
+        if requested_headers:
+            response.headers["Access-Control-Allow-Headers"] = (
+                requested_headers
+            )
+
+    else:
+        response = await call_next(request)
+
+    if is_allowed:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Vary"] = "Origin"
+
+    return response
+
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
