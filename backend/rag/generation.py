@@ -1,4 +1,3 @@
-
 from llm.gemini import generate_response
 import json
 import re
@@ -254,8 +253,6 @@ Answer:
     return answer
 
 
-
-
 def generate_suggested_questions(chunks: list[str]) -> list[dict]:
     if not chunks:
         raise ValueError("No content found in this knowledge base.")
@@ -263,40 +260,31 @@ def generate_suggested_questions(chunks: list[str]) -> list[dict]:
     # Limit the context to avoid sending an excessively large prompt.
     context = "\n\n".join(chunks)[:25000]
 
-
     prompt = f"""
-You are generating the 4 INITIAL suggested action buttons for the XT Academy website chatbot.
+You are generating the 4 INITIAL suggested action buttons for a website chatbot.
 
-Generate EXACTLY these four suggestions in this exact order:
-
-1. Label: "About Us"
-   Question: "Tell me about XT Academy, its background, what it does, and what it offers."
-
-2. Label: "Contact Details"
-   Question: "What are the contact details of XT Academy, including its phone number, email address, and website?"
-
-3. Label: "Our Programs"
-   Question: "List all the programs, courses, training cohorts, and learning opportunities currently offered by XT Academy, including their durations where available."
-
-4. Label: "Placement Bootcamp"
-   Question: "What is the XT Academy Placement Bootcamp, and what does the program include?"
+Generate EXACTLY four useful suggestions based ONLY on the knowledge-base content below.
 
 IMPORTANT RULES:
-- Return exactly these four labels and corresponding questions.
-- Do not replace them with other topics.
-- Base the questions ONLY on the knowledge base content.
-- Do not invent any facts or services.
-- The chatbot will retrieve the relevant information when a visitor clicks a button.
-- Return ONLY a valid JSON array.
+- Identify the main organization, its products, services, topics, and information from the supplied content.
+- Generate questions that are specifically relevant to THIS knowledge base.
+- Do not assume the organization is XT Academy or mention XT Academy unless the supplied content is actually about XT Academy.
+- Do not reuse fixed questions, labels, examples, or topics from another organization.
+- Do not invent organizations, products, services, features, facts, or contact details.
+- Each question must be answerable using the supplied knowledge-base content.
+- Make the four suggestions cover useful, distinct topics found in the content.
+- Each label must be concise and contain no more than 3 words.
+- Each question must be a natural, complete question a website visitor might ask.
+- Return exactly four objects.
 - Every object must contain exactly two keys: "label" and "question".
-- Do not include answers, Markdown, or additional explanation.
+- Return ONLY a valid JSON array. Do not include Markdown fences or additional explanation.
+- The chatbot will retrieve relevant information when a visitor clicks a suggestion.
 
 KNOWLEDGE BASE CONTENT:
 {context}
 
 JSON response:
 """
-
 
     response = generate_response(prompt)
 
@@ -351,8 +339,6 @@ JSON response:
         })
 
     return validated_suggestions
-
-
 
 
 def generate_follow_up_questions(
